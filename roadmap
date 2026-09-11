@@ -1,0 +1,264 @@
+# Wealth Platform — Build Roadmap (POC for leadership pitch)
+
+Context locked in from this conversation:
+- Data access: portfolio positions via **manual CSV/Excel export from Avaloq** — no live API
+- Audience: **proof of concept to pitch leadership** — not a production build
+- Tools: **Claude Code** for architecture/reasoning, **GitHub Copilot** for implementation
+
+## What POC-for-leadership changes
+
+Don't build Communify's actual moat (compliance audit trail, licensed data breadth, 175-provider integration). You don't have that budget and don't need it for a pitch. What you DO need, because leadership will scrutinize it:
+- Every number on screen must be traceable to a real source — no invented figures, anywhere, including in LLM-generated commentary
+- The demo needs 2-3 sample client portfolios built deliberately to show the range of what the system catches (see Step 8)
+- Build depth on a small slice first (10-15 guided names, one demo portfolio) to get the full pipeline working end-to-end fast, then scale data volume once the pipeline is proven. Don't populate all 150 guided names before the pipeline itself works — you'll waste ingestion time debugging against a moving target.
+- **Sequencing isn't strictly linear.** The hard dependency is the data contract (Step 1's schema + Step 6's API shape), not a fully-finished backend. Once that contract is locked, frontend visual work (branding, layout, component structure) can run in parallel with Steps 2-5 — just keep the frontend's data-binding layer thin and easy to repoint, since the contract may still shift once real data (Avaloq export columns, actual retrieval quality) hits it. What has to wait is wiring live interactivity, not starting the visual build.
+
+## Session discipline
+
+Carry over the pattern that already works for you in OneManHF: a `BUILD_STATE.md` that gets read at the start of every session and updated at the end, plus a `CLAUDE.md` with project conventions. One task per session. This matters more here because you're splitting work across two tools (Claude Code + Copilot) — the state file is what keeps them in sync with each other, not just with you.
+
+## LangChain components — chains, not agents
+
+Everything below is built as a fixed chain (LCEL/`RunnableSequence`) — retrieve, format, prompt, parse, validate, in a fixed order — not an autonomous agent (`AgentExecutor`/ReAct) that decides its own next action. A fixed chain is predictable and auditable; an agent isn't. That property matters here because the output is read as a factual claim.
+
+| Component | Type | Input | Output | Used in |
+|---|---|---|---|---|
+| Equity Story Synthesizer | Chain (retrieval + generation) | Last 4 quarters of earnings-call chunks + top 5 news chunks for one ticker, from the vector store | Narrative paragraph with citation markers back to the source quarter/article | Step 4 — guided tear sheet |
+| Portfolio Commentary Generator | Chain (generation only — metrics already computed by the backend) | Structured concentration/sector/maturity metrics for one portfolio | Commentary paragraph | Step 5 — portfolio review |
+| Grounding Validator | Deterministic function, not an LLM call | The generated commentary text + the same structured metrics it was given | Pass/fail, plus any figures in the output absent from the input | Runs after the Portfolio Commentary Generator, before caching |
+
+Only one LLM call produces the portfolio commentary — the Portfolio Commentary Generator. The Grounding Validator is plain code, not a second model call. If a numeric check later proves insufficient (catches numbers but not qualitative overreach like "elevated risk" on a borderline figure), a second LLM "Commentary Verifier" chain is the natural upgrade — not needed for the POC as scoped.
+
+---
+
+## Step 1 — Schema design (Claude Code)
+
+Do this before any ingestion code exists. Fill in your actual ratio list before sending.
+
+```
+I'm building a SQLite backend for a wealth-management equity research platform.
+Work autonomously — reason through the design and present it, don't pause for
+confirmation mid-task.
+
+Data I have:
+- Daily price time series for ~150 "guided" equities
+- Fundamental ratio snapshots at multiple historical points for the same ~150
+  names (ratios: [LIST YOUR ACTUAL RATIOS — P/E, EV/EBITDA, etc.])
+- Price + the same fundamental snapshots for a separate ~3,000-name "unguided"
+  universe (no additional data beyond this)
+- Guided names only: need to store synthesized "story" text derived from
+  several quarters of earnings call transcripts, plus references to their
+  top 5 recent news items
+
+Design a normalized schema: tables, primary/foreign keys, indexing strategy
+for ticker+date range queries. Give me the tradeoff between a single equities
+table with an `is_guided` flag vs. separate guided/unguided tables — recommend
+one and explain why. Don't write ingestion code yet, just the schema and your
+reasoning. Write the output to docs/SCHEMA.md.
+```
+
+**Open item you need to resolve before sending:** your actual ratio list and what source file format your existing 150-name data currently lives in (CSV, Excel export, something else).
+
+---
+
+## Step 2 — Ingestion pipeline (Copilot)
+
+Only after you've reviewed and approved the schema from Step 1.
+
+```
+Using the schema in docs/SCHEMA.md, write ingestion scripts that load
+[DESCRIBE YOUR ACTUAL SOURCE FILES/FORMAT HERE] into the SQLite database.
+Include basic validation (missing dates, duplicate tickers, malformed
+numbers) and log what fails to a file rather than crashing silently.
+Start with a 10-15 name subset of the guided universe so we can validate
+the pipeline before loading all 150.
+```
+
+---
+
+## Step 3 — Vector store for news + earnings calls, guided names only (Claude Code for design, Copilot for implementation)
+
+Design first:
+
+```
+Design a local vector store (Chroma) for earnings call transcripts and news,
+scoped to the guided ~150-name universe only — the unguided universe doesn't
+need this. Chunk earnings call transcripts by section (prepared remarks vs.
+Q&A), not by fixed token windows — recommend chunk boundaries and why.
+Metadata per chunk: ticker, fiscal quarter, call date, source, section type.
+For news: one chunk per article, metadata ticker/headline/publish date/source.
+Give me the schema and retrieval function signature the tear sheet module
+will call. Don't write the ingestion script yet.
+```
+
+Then implementation, once you've reviewed the design:
+
+```
+Implement the vector store design in docs/VECTOR_STORE.md. Build the
+ingestion script and the retrieval function. Start with the same 10-15
+name subset from Step 2.
+```
+
+**Open item:** your actual earnings-call transcript source (paid vendor, Bloomberg terminal manual pull, or free/IR-page sourcing) and your news source — this determines what the ingestion script actually pulls from.
+
+---
+
+## Step 4 — Tear sheet generation (Copilot)
+
+```
+Build two tear-sheet generation functions:
+
+1. generate_unguided_tearsheet(ticker) — pulls latest price, fundamental
+   snapshot history, and basic derived stats (e.g. trend vs. sector
+   average). Returns structured JSON. No LLM call.
+
+2. generate_guided_tearsheet(ticker) — everything unguided has, plus:
+   retrieves the last 4 quarters of earnings call chunks and top 5 recent
+   news from the vector store, and calls an LLM to synthesize a "story"
+   paragraph. The LLM call must ONLY reference the retrieved source
+   material passed into the prompt — no outside knowledge — and the
+   output must cite which quarter or article each claim traces back to.
+
+Return both as versioned JSON so the frontend can render either shape
+from one component.
+```
+
+---
+
+## Step 5 — Portfolio review module (Claude Code for the grounding logic + LangChain wrapper design, Copilot for implementation)
+
+**LLM access constraint:** the internal LLM API needs a manual trigger step first (VPN connect, token refresh) — but that's a session-level gate, not a per-call one. Once the token is live, the actual LangChain call is fully programmatic. Design implication: **separate session/auth handling from commentary generation, and don't call the LLM live from the frontend.** Pre-generate commentary in a batch run while the token is live, cache the results, and have the frontend read from cache. This also protects the leadership demo from breaking if the VPN/token isn't live at pitch time.
+
+This is also the highest-risk step for hallucination, since it ends in commentary leadership will read. Design both pieces first with Claude Code, before any implementation:
+
+```
+I need two pieces of design before I write code:
+
+1. A custom LangChain LLM wrapper that calls an internal API endpoint
+   requiring a pre-authenticated session (token obtained via a manual
+   VPN/refresh step done outside the script). The wrapper should check
+   token validity before each call and fail with a clear, actionable
+   error ("token expired — reconnect and rerun") rather than hanging or
+   returning garbage. Assume the token is read from [a config file /
+   env var — pick a sane default and tell me the tradeoff].
+
+2. A grounded commentary prompt template: the LLM must only reference
+   numbers I pass it in the prompt as structured data — it must not
+   introduce, round, or estimate any figure not present in that input.
+   Include a validation step that checks the LLM's output doesn't
+   contain numbers absent from the input data.
+
+Don't write the full pipeline yet — just the wrapper interface, the
+token-check logic, the prompt template, and the validation function.
+Write the output to docs/LLM_WRAPPER.md.
+```
+
+Then the full module with Copilot, once you've reviewed that design:
+
+```
+Build a module that ingests a client portfolio positions export from
+Avaloq (CSV — columns: [FILL IN ONCE YOU HAVE A REAL EXPORT TO INSPECT]).
+For each position:
+- Join against the guided or unguided equity tables by ticker
+- If a ticker matches neither, flag it as "unmonitored" — do not silently
+  drop it from the analysis or the output
+
+Once joined, compute: sector concentration (% of portfolio by sector),
+single-name concentration (top 5 holdings as % of total), and
+maturity/duration exposure where applicable to the holdings.
+
+Generate a commentary paragraph by calling the LangChain wrapper from
+docs/LLM_WRAPPER.md, passing the computed metrics as structured data
+per the grounded prompt template. Run this as a standalone batch script
+(not triggered by a frontend request) that processes all demo
+portfolios in one pass and writes each result to a cache table/JSON
+file keyed by portfolio ID. The frontend reads from this cache — it
+never calls the LLM wrapper directly.
+```
+
+**Open items:**
+- You don't yet know Avaloq's actual export column layout. Get one real sample export before writing the ingestion prompt for real — guessing the schema here is the single most likely place this step breaks.
+- The internal API's actual request/response format and how the token gets stored/read after the manual VPN/refresh step — fill this in before sending the wrapper-design prompt, or let Claude Code propose a default and confirm it matches reality before Copilot implements it.
+
+---
+
+## Step 6 — API layer (Copilot)
+
+Reuse the pattern you already have working elsewhere (Health Auto Export → FastAPI backend, from the fitness app build):
+
+```
+Wrap the tear sheet generation (Step 4) and portfolio review (Step 5)
+functions in a FastAPI backend with clear REST endpoints:
+GET /tearsheet/{ticker}, POST /portfolio/review. Include basic error
+handling for unknown tickers and malformed uploads.
+```
+
+---
+
+## Step 7 — Frontend (Copilot)
+
+Build against the working API from Step 6 once it's live on your 10-15 name slice — not mocked data. Mocked data has a way of never getting swapped out before a demo.
+
+```
+Design and build a financial dashboard frontend in RBC's brand colors, for
+a high-net-worth wealth-management context. Sleek, sophisticated, high-tech
+— closer to a Bloomberg Terminal or trading-desk aesthetic than a consumer
+SaaS product. Build against the live API at [YOUR API URL] — GET
+/tearsheet/{ticker} and POST /portfolio/review — not mocked data.
+
+Color: Base surface is RBC Dark Blue (#002750), with RBC Dark Blue Tint
+(#003168) for elevated panels/cards. Interactive elements (links, active
+tabs, buttons) use RBC Bright Blue (#0051A5). RBC Yellow (#FEDF01) is
+reserved for a single highlight use — a flagged metric, an "unmonitored"
+position tag, or an active alert — never a background or fill. White
+(#FFFFFF) for primary text, a muted blue-grey for secondary text. Blue
+must always read as the dominant color; yellow appears sparingly.
+
+Type: One grotesk/technical sans-serif for all UI text (not a default
+system font) — sharp, precise character, not rounded or friendly. Reserve
+true monospace strictly for actual numeric data — prices, deltas, tickers,
+percentages — never for decorative labels or headers.
+
+Layout: Dense and data-forward, not a grid of identical rounded cards.
+Sharp or minimal corner radius (2–4px). Hairline dividers instead of drop
+shadows. Vary visual treatment by information hierarchy.
+
+Components: Buttons rectangular or minimally rounded, solid dark-blue fill
+with white text for primary actions, outlined/ghost for secondary — no
+pill shapes, no gradients. No emoji anywhere. No arrow glyphs on button
+text.
+
+Motion: One deliberate moment on load at most, not hover transitions on
+every element.
+
+Explicitly avoid: cream/terracotta color schemes, uniform rounded-card
+layouts with soft shadows, ALL-CAPS section labels, em-dash or middle-dot
+decorative text, emoji icons, gradient washes.
+
+Build three screens:
+
+1. Guided tear sheet (ticker view) — price chart with fundamental ratio
+   trend, the synthesized story paragraph with visible citation markers
+   back to the source quarter/article it came from, and the top 5 recent
+   news list.
+
+2. Unguided tear sheet (ticker view) — same layout skeleton as guided, but
+   only price and fundamental ratio data — no story, no news section. This
+   should visually read as a simpler, lighter-weight version of the same
+   component, not a completely different screen.
+
+3. Portfolio review dashboard — sector concentration and single-name
+   concentration as the primary visual (charts, not tables where
+   possible), maturity/duration exposure, and the LLM-generated commentary
+   paragraph. Any position flagged "unmonitored" must be visibly called
+   out, not hidden or blended into the rest of the list.
+```
+
+---
+
+## Step 8 — Demo scenario (not a coding step)
+
+Before the pitch, build 2-3 deliberately-constructed sample client portfolios (using real position shapes, fictional or anonymized client identity) that specifically exercise:
+- A portfolio with heavy concentration in one guided name — to show the concentration-risk catch
+- A portfolio with a mix of guided, unguided, and at least one unmonitored holding — to show the full-coverage story, including the case Communify's own materials don't showcase
+- A portfolio where the sector/maturity commentary actually says something non-obvious — a demo where the AI-generated commentary just restates the numbers on screen undersells the whole pitch
