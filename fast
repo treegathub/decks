@@ -1,0 +1,101 @@
+You are extending my existing application. Build a new module called
+"Intelligence Desk" — subtitle: "Market events matched to client portfolios, continuously."
+
+=== CONTEXT ===
+- The app already has a database containing containers (client portfolios, Avaloq term),
+  relationship managers (RMs), positions, and approved products. Equity and fixed income
+  modules already exist.
+- Purpose: monitor market news and portfolio events, find which containers are affected,
+  rank them, and produce a "next best action" for the RM.
+- Audience: internal only (investment team and RMs). Nothing is client-facing.
+
+=== GLOBAL RULES ===
+1. Before writing any code, read the existing database schema and code. Summarise the
+   tables and columns for containers, RMs, positions and products. Tell me which fields
+   are missing for this spec (e.g. bond maturity date, analyst rating, cash balance).
+   Do not guess field names.
+2. Do not modify or delete existing tables. Only add new tables.
+3. Match the existing app's tech stack, styling and navigation. Add Intelligence Desk as a
+   new section.
+4. All LLM calls go through ONE wrapper function `llm_call(prompt, schema)` that:
+   - has a MOCK mode returning realistic fake JSON (my internal LLM requires manual
+     VPN/token steps and may not be available),
+   - forces JSON output and validates it against the schema,
+   - logs every call (timestamp, input tokens estimate, output) to a table `llm_log`.
+5. Never send client names, RM names or container IDs to the LLM. Only send product
+   names/descriptions, theme definitions, and news text.
+6. Cache all LLM results in tables. Never call the LLM twice for the same input.
+7. All scoring, ranking and triggers are deterministic Python/SQL. The LLM only
+   classifies text and writes short notes.
+8. Make thresholds configurable in one config file.
+9. Build ONE phase at a time. After each phase, STOP, show me what was built and how to
+   test it, and wait for my confirmation.
+
+=== PHASE 1: THEMES + PRODUCT CLASSIFICATION ===
+- Page "Intelligence Desk – Themes".
+- Upload a CSV of themes: theme_name, description.
+- Take the unique products held in positions (plus approved products).
+- Send products to the LLM in batches of 20. For each product return 0–3 themes,
+  each with confidence (0–1) and a one-line reason.
+- Save to new table `product_themes` (product_id, theme, confidence, reason, approved).
+- Show results in a table with approve/reject checkboxes. Only approved tags are used later.
+- Skip products already classified.
+
+=== PHASE 2: NEWS → THEMES ===
+- Read news files from a folder (I will specify the path; support .txt, .html, .pdf).
+- For each new article, the LLM returns: themes affected (0–3), direction
+  (positive/negative/neutral), relevance (0–1), and the one sentence from the article
+  that supports it (verbatim quote, used for verification).
+- Verification step: confirm the quoted sentence actually exists in the article text.
+  If not, discard the classification and flag it.
+- Save to table `news_themes` (article_id, title, date, source_file, theme, direction,
+  relevance, evidence, verified).
+- Page "Intelligence Desk – News": list of articles with their themes, evidence and
+  verified status.
+
+=== PHASE 3: THEME HEAT ===
+- For each theme, calculate a heat score over the last 72 hours:
+  sum(relevance × direction_sign × recency_decay), with direction_sign = +1/-1/0 and
+  recency_decay halving every 24 hours.
+- Page "Intelligence Desk – Theme Heat": ranked themes, heat score, number of articles,
+  click a theme to see its articles.
+
+=== PHASE 4: TRIGGERS + CONTAINER RANKING ===
+Deterministic triggers per container (thresholds in config):
+  a. Theme exposure: sum over positions of (position weight × approved theme confidence
+     × theme heat). Flag if above threshold.
+  b. Rating change: a holding no longer meets the approved rating gate.
+  c. Bond maturity or call within 90 days.
+  d. Idle cash above X% of the container.
+  e. Concentration: a single position above X% of the container (portfolio-level flag;
+     do not name the security in the alert headline).
+  f. Abnormal price move: a holding moved more than 2 standard deviations in a day.
+- Priority score per container = weighted sum of triggers × container AUM (weights in config).
+- Table `container_signals` (container_id, rm_id, trigger_type, detail, score, date).
+- Page "Intelligence Desk – Today": "X containers need attention today", ranked list,
+  filterable by RM, with trigger badges per container.
+
+=== PHASE 5: NEXT BEST ACTION NOTE ===
+- Only for the top 10 ranked containers (to save tokens).
+- Send the LLM only: the top 3 triggers (structured), relevant theme evidence, holding
+  product names and weights, and approved alternative products from the same
+  asset class/theme. No client or RM identifiers.
+- The LLM writes a 3–5 line note: what happened, why it matters to this portfolio,
+  suggested discussion point, approved alternatives to consider.
+- Rules for the note: theme- and portfolio-level commentary only; no buy/sell opinion
+  on individual held securities; only mention products from the approved list provided;
+  every fact must come from the inputs.
+- Verification: check every product named in the note is in the approved list provided
+  and every number matches the inputs. If the check fails, regenerate once, then flag.
+- Show the note in a container detail panel with its triggers and evidence links,
+  and a button to open the existing portfolio analysis for that container.
+
+=== PHASE 6: DEMO MODE ===
+- A "Breaking news" box: paste a headline/article, run Phases 2–5 on it, and show
+  which containers light up.
+- A "Demo mode" toggle that loads cached results from the latest run, so the demo
+  works without a live LLM connection.
+- A run summary bar: articles processed, containers scanned, signals found, LLM calls,
+  time taken.
+
+Start with the schema summary and missing-fields list. Do not start Phase 1 until I confirm.
