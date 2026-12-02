@@ -1,0 +1,74 @@
+Speech (about 5 minutes)
+
+Slide 1: Cover (20 seconds)
+"Two forces drove November. In oil, Gulf barrels came back without a Hormuz deal, and the war premium came out in about a week: Brent fell roughly 18% on the month. In metals, the AI trade unwound and the Fed turned hawkish, so copper had its worst month since 2011. I'll take you through how our November views held up and where we stand for December. Then I'll finish with one question: what history says happens to commodities once the Fed starts hiking."
+
+Slide 2: Energy (75 seconds)
+"Start with Brent. Our $100–125 range broke in the first week. We called it neutral because the outcome was binary: a deal or more disruption. It resolved through a third route we had underweighted. Flows recovered without a deal. The physical market told us early: Dated Brent, the price for physical cargoes, fell below futures in the first week of November. That only happens when there's more oil than buyers.
+
+For December we're neutral to bearish, $82–98. The market is moving into surplus. The upside risk is attacks on tankers and Gulf facilities, which is what drove the bounce in the final week.
+
+Gas is the surprise. Europe's storage is the lowest since 2013, yet JKM ended below our range. Record US LNG exports and milder weather outweighed the storage worry. We move to neutral, $24–32. Low storage gives a floor, and US export terminals are already running above 90%, so there isn't much more supply to come this winter.
+
+Henry Hub and coal stayed inside our ranges. India is buying coal; China is still sitting out."
+
+Slide 3: Metals and nuclear (75 seconds)
+"Copper broke below our range, down 14.6% for its worst month since 2011. Demand didn't collapse. Three things hit at once: the AI capex trade unwound, the dollar firmed, and copper stockpiled in the US ahead of a possible tariff started flowing back into LME warehouses. December: neutral to bearish.
+
+On aluminium, we were wrong. We read the short squeeze as genuine tightness. It unwound once the LME stepped in, and the price curve flipped from backwardation to contango.
+
+Platinum: we had the direction right but set the floor too high. It hit a one-year low, and WPIC now forecasts a surplus for 2026. We're bearish.
+
+Uranium spot is flat while the long-term contract price hit a record $99. That gap has been open for ten months without pulling spot higher, so we stay neutral. Lithium is at the bottom of our range and we stay bearish."
+
+Slide 4: The Fed's first hike (2 minutes)
+"Now the question for the next few months. If the Fed hikes on 9 December, what does that mean for commodities?
+
+The instinct is to sell, because higher rates mean a stronger dollar and slower growth. History says otherwise. In four of the last five hiking cycles, every commodity in our basket was higher 12 months after the first hike. The median gains were 23% to 67%. The Fed hikes because demand is strong, and the same demand lifts commodities.
+
+The exception is 2022, the shaded row. That year the Fed hiked into a supply shock, and everything fell: Henry Hub −53%, aluminium −34%, Brent −33%. Within a year, every commodity was below its pre-war price.
+
+2026 resembles 2022 in cause: inflation coming from a war-driven supply shock. So we ran the same test, comparing today's prices with pre-war levels. Copper, aluminium, Henry Hub and platinum are already below pre-war. Only oil still carries a war premium, with Brent about 30% above its February level.
+
+So the idea is not to sell commodities because the Fed hikes. We hedge the one premium that's left. We'd buy a Brent put spread for the second half of 2027. If 2022 repeats, Brent heads toward the mid-$60s. If this turns out to be a normal cycle and oil rallies, our loss is capped at the premium we paid. We use options rather than shorting futures because the curve is in backwardation, so a short futures position would lose money as it rolls even if prices go nowhere.
+
+Conviction is low to moderate. We're leaning on a single analogous cycle, and 2022 also had a dollar surge and China's lockdowns. But the risk is defined, and it hedges the one part of the complex that hasn't yet normalised."
+
+Background briefing
+Oil
+The November sell-off: Brent had already lost 16% in the week before November 9, its sharpest weekly decline since the start of the COVID-19 pandemic.
+Physical market signal: Morgan Stanley reported on November 9 that Dated Brent, a benchmark used to price physical oil cargoes worldwide, had fallen below the nearby Brent futures contract.
+Month-end and contract roll: WTI settled at $82.40 a barrel on Monday and Brent at $95.66. That was the January contract on its expiry day. February Brent settled at $90.84 on Friday 27 November, about $4.60 lower.
+Upside risk: Iran's Revolutionary Guards also said on Monday that two oil tankers had struck mines in the Strait of Hormuz.
+Forecasts: For 2027, the EIA projects lower annual average prices of $85.78 per barrel for Brent.
+Gap to check: OPEC+ ministers met on Sunday 29 November to set the 2027 production framework. I don't have the outcome. Check it before you present, because it's an obvious IC question.
+Gas
+Storage: EU storage facilities hold approximately 77 billion cubic meters of gas, which is 13.5 billion cubic meters less than a year ago and the lowest volume since 2013.
+Why prices still fell: record US exports and expectations of a milder El Niño winter. On the limits: export terminals are already over 90% utilized, constraining extra flows to Europe.
+The next pressure point: the EU ban on Russian LNG starts in January 2027. It isn't on the slides, but it is the natural follow-up question.
+Copper and aluminium
+Copper's month: LME copper settled at $12,094 a ton... more than 14.55% for the month, its worst monthly performance since September 2011.
+The tariff stockpile: COMEX-approved US warehouses held roughly 70% of visible global copper stocks as of October 14, 2026. The tariff behind it: a recommended 15% from January 2027, rising to 30% from 2028, which has not been enacted.
+Aluminium: The LME aluminum market flipped from backwardation to contango after regulatory intervention.
+Platinum and uranium
+Platinum: Over the past 52 weeks the price ranged from $1,271 (Nov 24, 2026) to $2,735 (Jan 23, 2026). The World Platinum Investment Council now expects a 265,000-ounce surplus in 2026.
+Uranium: The long-term uranium price, the benchmark for multi-year utility contracts, reached US$99.00 per pound on October 31, 2026, the highest since the series began in 1996. Utilities can afford to wait: they hold enough volume for three years of reactor loading.
+The Fed
+December hike: FOMC member Waller's vocal support for a hike in December and his suggestion of a jumbo 50bp hike have sent FX markets scrambling. The decision is on 9 December.
+The Fed-cycle analysis: what you need to defend it
+Method:
+First hikes in Feb 1994, Jun 1999, Jun 2004, Dec 2015 and Mar 2022.
+The change measured is from the monthly average price in the first-hike month to the average 12 months later.
+Brent, WTI, Henry Hub, copper and aluminium come from Alpha Vantage (EIA and IMF series). Platinum monthly averages come from MetalflowAPI.
+Data gaps: there's no Henry Hub data for 1994, and coal and uranium aren't included.
+Pre-war baseline: February 2026 monthly averages.
+Weaknesses:
+It's five cycles with one exception, so 2022 does a lot of work.
+2022 also had a dollar surge, China's zero-COVID policy and 425bp of hikes in a year.
+The market may price one hike, not a cycle.
+If someone suggests long copper, short Brent: copper lagged Brent in three of the four normal cycles, so that trade only works if 2026 behaves exactly like 2022. That's why the idea is a hedge on oil, not a relative-value trade.
+Terms you may need to explain
+Dated Brent vs futures: Dated Brent is the price of physical cargoes loading in the next 10 days to a month. Futures are contracts for later delivery. Dated trading below futures means a glut today.
+Backwardation and contango: backwardation means near-dated contracts are priced above later ones, a sign of tightness now. Contango is the reverse, a sign of surplus now. A short position in backwardation loses money as the contract converges up toward spot.
+Put spread: buy a put at a higher strike ($80) and sell one at a lower strike ($65). The maximum gain is the gap between the strikes minus the cost. The maximum loss is the net premium paid. Selling the lower put makes the hedge cheaper but caps the payoff below $65.
+Term vs spot (uranium): utilities buy most of their uranium under multi-year contracts. Spot is a thin, discretionary market, so the term price is the better signal of where the market is.
